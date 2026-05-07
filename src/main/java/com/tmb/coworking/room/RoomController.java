@@ -1,0 +1,40 @@
+package com.tmb.coworking.room;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController()
+@RequiredArgsConstructor
+@RequestMapping("/api/admin/room")
+public class RoomController {
+    private final RoomService roomService;
+
+    @PostMapping()
+    public ResponseEntity<RoomEntity> createRoom(@RequestBody @Valid RoomEntity roomEntity) {
+        return new ResponseEntity<>(roomService.createRoom(roomEntity), HttpStatus.CREATED);
+    }
+
+    @GetMapping()
+    public ResponseEntity<List<RoomEntity>> getAllRoom() {
+        return new ResponseEntity<>(roomService.getAllRoom(), HttpStatus.OK);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getRoomById(@PathVariable Long id) {
+        return new ResponseEntity<>(roomService.getRoomById(id), HttpStatus.OK);
+    }
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updatedRoom(@PathVariable Long id, @RequestBody @Valid RoomEntity newRoom) {
+        return new ResponseEntity<>(roomService.updateRoom(newRoom, id), HttpStatus.OK);
+    }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteRoomById(@PathVariable Long id) {
+        roomService.deleteRoomById(id);
+        return new ResponseEntity<>(HttpStatus.OK);
+    }
+}

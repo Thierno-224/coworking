@@ -1,6 +1,7 @@
 package com.tmb.coworking.user;
 
 import com.tmb.coworking.configuration.JwtUtils;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -31,7 +32,7 @@ public class AuthController {
 
     @PostMapping("/register")
 
-    public ResponseEntity<?> register(@RequestBody Users users) {
+    public ResponseEntity<?> register(@RequestBody @Valid Users users) {
         if (userRepository.findByUsername(users.getUsername()) != null) {
             return ResponseEntity.badRequest().body("Cet utilisateur existe");
         }
@@ -39,7 +40,8 @@ public class AuthController {
         if (users.getRole() == null || users.getRole().isBlank()) {
             users.setRole("ROLE_USER");
         }
-        return ResponseEntity.ok(userRepository.save(users));
+        userRepository.save(users);
+        return ResponseEntity.ok("Votre compte a été crée");
     }
 
     @PostMapping("/login")

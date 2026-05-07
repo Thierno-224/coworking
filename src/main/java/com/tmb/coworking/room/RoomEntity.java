@@ -1,0 +1,34 @@
+package com.tmb.coworking.room;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import lombok.Data;
+
+@Entity
+@Data
+@Table(name = "room")
+public class RoomEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "Le nom est obligatoire")
+    @Column(unique = true)
+    private String name;
+
+    @NotBlank(message = "La description est obligatoire")
+    private String description;
+
+    @NotNull(message = "Le prix est obligatoire")
+    @Positive(message = "le prix doit etre positif")
+    private double pricePerHour;
+
+    @NotNull(message = "La disponibilité est obligatoire")
+    @Column(nullable = false)
+    private boolean available;
+
+    @NotBlank(message = "L'image est obligatoire")
+    private String image;
+}
