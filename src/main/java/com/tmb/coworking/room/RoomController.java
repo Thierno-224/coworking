@@ -1,5 +1,6 @@
 package com.tmb.coworking.room;
 
+import com.tmb.coworking.room.dto.RoomResponseDTO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,12 +16,12 @@ public class RoomController {
     private final RoomService roomService;
 
     @PostMapping()
-    public ResponseEntity<RoomEntity> createRoom(@RequestBody @Valid RoomEntity roomEntity) {
+    public ResponseEntity<RoomResponseDTO> createRoom(@RequestBody @Valid RoomEntity roomEntity) {
         return new ResponseEntity<>(roomService.createRoom(roomEntity), HttpStatus.CREATED);
     }
 
     @GetMapping()
-    public ResponseEntity<List<RoomEntity>> getAllRoom() {
+    public ResponseEntity<List<RoomResponseDTO>> getAllRoom() {
         return new ResponseEntity<>(roomService.getAllRoom(), HttpStatus.OK);
     }
 
