@@ -17,6 +17,7 @@ public class UserService {
         Users user = findUserById(id);
         return mapUserToResponse(user);
     }
+
     public List<UserResponseDTO> getAllUser() {
         return
                 userRepository.findAll().stream()
@@ -35,11 +36,23 @@ public class UserService {
         return mapUserToResponse(saveUser);
     }
 
-
     public void deleteUserById(Long id) {
         Users delete = findUserById(id);
         userRepository.delete(delete);
     }
+
+    public UserResponseDTO getMyProfile(String username) {
+
+        Users user = userRepository.findByUsername(username);
+
+        return getUserById(user.getId());
+    }
+
+    public UserResponseDTO updateMyProfile(String name, Users newUser) {
+        Users user = userRepository.findByUsername(name);
+        return updateUser(user.getId(), newUser);
+    }
+
     private Users findUserById(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Aucun utilisateur trouvé"));
@@ -52,5 +65,11 @@ public class UserService {
         );
     }
 
+    public UserResponseDTO makeAdmin(Long id, Users userRole) {
+        Users user = findUserById(id);
+        user.setRole(userRole.getRole());
 
+        Users saveUser = userRepository.save(user);
+        return mapUserToResponse(saveUser);
+    }
 }
