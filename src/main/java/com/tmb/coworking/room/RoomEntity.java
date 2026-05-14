@@ -1,10 +1,13 @@
 package com.tmb.coworking.room;
 
+import com.tmb.coworking.reservation.ReservationEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
+
+import java.util.List;
 
 @Entity
 @Data
@@ -31,4 +34,7 @@ public class RoomEntity {
 
     @NotBlank(message = "L'image est obligatoire")
     private String image;
+
+    @OneToMany(mappedBy = "room")
+    private List<ReservationEntity> reservationEntityList;
 }

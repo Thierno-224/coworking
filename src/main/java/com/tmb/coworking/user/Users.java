@@ -1,4 +1,6 @@
 package com.tmb.coworking.user;
+import com.tmb.coworking.reservation.ReservationEntity;
+import com.tmb.coworking.room.RoomEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -7,7 +9,7 @@ import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
-
+import java.util.List;
 
 
 @Entity
@@ -38,5 +40,8 @@ public class Users {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "user")
+    private List<ReservationEntity> reservationEntityList;
 
 }
