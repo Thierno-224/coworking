@@ -13,6 +13,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -26,39 +29,57 @@ public class ReservationService {
 
     public ReservationResponseDTO bookRoom(ReservationRequestDTO reservationRequestDTO,
                                            Authentication authentication) {
-        RoomEntity room = roomRepository.findById(reservationRequestDTO.roomId())
-                .orElseThrow(() -> new NotFoundException("Aucune salle trouvée"));
 
-        long totalDuration =
-                Duration.between(reservationRequestDTO.startTime(),
-                                reservationRequestDTO.endTime()
-                        ).toMinutes();
+        RoomEntity room = getRoomOrThrow(reservationRequestDTO.roomId());
 
-        if(totalDuration < 60) {
-            throw new BadRequestException("La durée minimale est de 1h");
+        Users user = getUserOnLine(authentication);
+
+        if (!reservationRequestDTO.startTime().isBefore(reservationRequestDTO.endTime())) {
+            throw new BadRequestException("La date de début doit être avant la date de fin");
         }
 
-        boolean conflict = reservationRepository.existsByRoomAndStartTimeBeforeAndEndTimeAfter(
-                room,
-                reservationRequestDTO.endTime(),
-                reservationRequestDTO.startTime()
-        );
-        if (conflict)
-            throw new BadRequestException("Cette salle est reservée à ce creneau");
+        long totalDuration = getTotalDurationInMinutes(reservationRequestDTO.startTime(), reservationRequestDTO.endTime());
 
+        validateDuration(totalDuration);
 
-        ReservationEntity res = new ReservationEntity();
+        checkRoomAvailability(room);
 
-        res.setReference(generateReference());
-        res.setStartTime(reservationRequestDTO.startTime());
-        res.setEndTime(reservationRequestDTO.endTime());
-        res.setStatus(ReservationStatus.CONFIRMED);
-        res.setTotalPrice(120);
-        res.setRoom(room);
-        res.setUser(getUserOnLine(authentication));
+        checkReservationConflict(room, reservationRequestDTO.endTime(),reservationRequestDTO.startTime());
 
-        ReservationEntity saved = reservationRepository.save(res);
-        return mapToResponse(saved);
+        ReservationEntity reservation = createReservation(room, user,
+                reservationRequestDTO, totalDuration);
+        return mapToResponse(reservation);
+    }
+
+    public ReservationResponseDTO getReservationByReference(String ref) {
+        ReservationEntity reservation = reservationRepository.findByReference(ref)
+                .orElseThrow(() -> new NotFoundException("Aucune reservation trouvée avec la reference "+ ref));
+        return mapToResponse(reservation);
+    }
+
+    public List<ReservationResponseDTO> getMyReservation(Authentication authentication) {
+        Users user = getUserOnLine(authentication);
+        List<ReservationEntity> res = reservationRepository.findByUser(user);
+        if (res.isEmpty())
+            throw new NotFoundException("Vous n'avez aucune reservation");
+        return res.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<ReservationResponseDTO> getAllReservation() {
+        List<ReservationEntity> allReservation = reservationRepository.findAll();
+        if (allReservation.isEmpty())
+            throw new NotFoundException("Aucune reservation trouvée");
+        return allReservation.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public void deleteReservationById(Long id) {
+        ReservationEntity reservation = reservationRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Aucune reservation trouvée"));
+        reservationRepository.deleteById(reservation.getId());
     }
 
     private Users getUserOnLine(Authentication authentication) {
@@ -72,13 +93,61 @@ public class ReservationService {
     }
     private ReservationResponseDTO mapToResponse(ReservationEntity res) {
         return new ReservationResponseDTO(
+                res.getId(),
                 res.getReference(),
                 res.getStartTime(),
                 res.getEndTime(),
                 res.getStatus(),
                 res.getTotalPrice(),
                 res.getRoom().getName(),
-                res.getUser().getFirstName().toUpperCase() + " " + res.getUser().getLastName()
+                res.getUser().getFirstName() + " " + res.getUser().getLastName().toUpperCase()
         );
+    }
+    private RoomEntity getRoomOrThrow(Long id) {
+        return roomRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Aucune salle trouvée"));
+    }
+
+    private long getTotalDurationInMinutes(LocalDateTime startTime, LocalDateTime endTime) {
+        return Duration.between(startTime, endTime).toMinutes();
+    }
+
+    private void validateDuration(long duration) {
+        if (duration < 60)
+            throw new BadRequestException("La durée minimale est de 1h");
+    }
+
+    private void checkRoomAvailability(RoomEntity room) {
+        if (!room.isAvailable())
+            throw new BadRequestException("Cette salle n'est pas disponible");
+    }
+
+    private void checkReservationConflict(RoomEntity room,
+                                          LocalDateTime endTime,
+                                          LocalDateTime startTime) {
+        boolean conflict = reservationRepository.existsByRoomAndStartTimeBeforeAndEndTimeAfter(
+                room,
+                endTime,
+                startTime
+        );
+        if (conflict)
+            throw new BadRequestException("Cette salle est reservée à ce creneau");
+    }
+
+    private ReservationEntity createReservation(RoomEntity room,
+                                           Users user,
+                                           ReservationRequestDTO requestDTO,
+                                           long totalDuration) {
+
+        ReservationEntity res = new ReservationEntity();
+        res.setReference(generateReference());
+        res.setStartTime(requestDTO.startTime());
+        res.setEndTime(requestDTO.endTime());
+        res.setStatus(ReservationStatus.CONFIRMED);
+        res.setTotalPrice(totalDuration * room.getPricePerMinutes());
+        res.setRoom(room);
+        res.setUser(user);
+
+        return reservationRepository.save(res);
     }
 }

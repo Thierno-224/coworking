@@ -7,10 +7,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,7 +20,16 @@ public class ReservationController {
     @PostMapping()
     public ResponseEntity<ReservationResponseDTO> bookRoom(@RequestBody ReservationRequestDTO reservationRequestDTO,
                                                            Authentication authentication) {
-        return new ResponseEntity<>(reservationService.bookRoom(reservationRequestDTO, authentication), HttpStatus.OK);
+        return new ResponseEntity<>(reservationService.bookRoom(reservationRequestDTO, authentication),
+                HttpStatus.OK);
     }
+
+    @GetMapping("/me")
+    public ResponseEntity<List<ReservationResponseDTO>> getMyReservation(Authentication authentication) {
+        return new ResponseEntity<>(reservationService.getMyReservation(authentication ),
+                HttpStatus.OK);
+    }
+
+
 
 }

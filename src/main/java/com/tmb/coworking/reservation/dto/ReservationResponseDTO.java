@@ -5,6 +5,7 @@ import com.tmb.coworking.reservation.ReservationStatus;
 import java.time.LocalDateTime;
 
 public record ReservationResponseDTO(
+        Long id,
         String reference,
         LocalDateTime startTime,
         LocalDateTime endTime,

@@ -32,7 +32,7 @@ public class RoomService {
         RoomEntity updated = findRoomEntityById(id);
         updated.setName(newRoom.getName());
         updated.setDescription(newRoom.getDescription());
-        updated.setPricePerHour(newRoom.getPricePerHour());
+        updated.setPricePerMinutes(newRoom.getPricePerMinutes());
         updated.setAvailable(newRoom.isAvailable());
         RoomEntity saveRoom = roomRepository.save(updated);
 
@@ -55,7 +55,7 @@ public class RoomService {
                 room.getId(),
                 room.getName(),
                 room.getDescription(),
-                room.getPricePerHour(),
+                room.getPricePerMinutes() * 60,
                 room.isAvailable(),
                 room.getImage()
         );
