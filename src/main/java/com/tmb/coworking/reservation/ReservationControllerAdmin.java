@@ -1,14 +1,13 @@
 package com.tmb.coworking.reservation;
 
+import com.tmb.coworking.reservation.dto.ReservationRequestDTO;
 import com.tmb.coworking.reservation.dto.ReservationResponseDTO;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 
 
 import java.util.List;
@@ -33,5 +32,11 @@ public class ReservationControllerAdmin {
     public ResponseEntity<?> deleteReservationById(@PathVariable Long id) {
         reservationService.deleteReservationById(id);
         return new ResponseEntity<>(HttpStatus.OK);
+    }
+
+    @PutMapping("/{ref}")
+    public ResponseEntity<ReservationResponseDTO> updateReservation(@PathVariable String ref, @Valid
+                                                                    @RequestBody ReservationRequestDTO newRes) {
+        return new ResponseEntity<>(reservationService.updateReservationByRef(ref, newRes), HttpStatus.OK);
     }
 }

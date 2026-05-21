@@ -2,7 +2,9 @@ package com.tmb.coworking.room;
 
 import com.tmb.coworking.exceptions.NotFoundException;
 import com.tmb.coworking.room.dto.RoomResponseDTO;
+import com.tmb.coworking.room.specification.RoomSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -42,6 +44,24 @@ public class RoomService {
     public void deleteRoomById(Long id) {
         RoomEntity delete = findRoomEntityById(id);
         roomRepository.delete(delete);
+    }
+
+    public List<RoomResponseDTO> searchRoom(Double minPrice, Double maxPrice) {
+
+        Specification<RoomEntity> spec = Specification.allOf();
+
+        if (minPrice != null) {
+            spec = spec.and(RoomSpecification.hasMinPrice(minPrice));
+        }
+
+        if (maxPrice != null) {
+            spec = spec.and(RoomSpecification.hasMaxPrice(maxPrice));
+        }
+
+        List<RoomEntity> rooms = roomRepository.findAll(spec);
+        return rooms.stream()
+                .map(this::mapRoomToResponse)
+                .toList();
     }
 
 

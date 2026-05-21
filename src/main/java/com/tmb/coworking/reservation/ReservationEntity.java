@@ -22,12 +22,8 @@ public class ReservationEntity {
     @Column(nullable = false, unique = true, updatable = false)
     private String reference;
 
-    @NotNull(message = "La date de debut est obligatoire")
-    @FutureOrPresent
     private LocalDateTime startTime;
 
-    @NotNull(message = "La date de fin est obligatoire")
-    @Future
     private LocalDateTime endTime;
 
     @Enumerated(EnumType.STRING)

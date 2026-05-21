@@ -33,6 +33,17 @@ public class RoomController {
     public ResponseEntity<?> updatedRoom(@PathVariable Long id, @RequestBody @Valid RoomEntity newRoom) {
         return new ResponseEntity<>(roomService.updateRoom(newRoom, id), HttpStatus.OK);
     }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<RoomResponseDTO>> searchRooms(
+            @RequestParam(required = false) Double minPrice,
+            @RequestParam(required = false) Double maxPrice
+    ) {
+        List<RoomResponseDTO> rooms = roomService.searchRoom(minPrice, maxPrice);
+
+        return ResponseEntity.ok(rooms);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteRoomById(@PathVariable Long id) {
         roomService.deleteRoomById(id);

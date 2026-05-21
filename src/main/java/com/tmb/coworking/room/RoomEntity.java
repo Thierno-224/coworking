@@ -27,7 +27,7 @@ public class RoomEntity {
 
     @NotNull(message = "Le prix est obligatoire")
     @PositiveOrZero(message = "le prix doit etre superieur à 0")
-    private double pricePerMinutes;
+    private Double pricePerMinutes;
 
     @NotNull(message = "La disponibilité est obligatoire")
     @Column(nullable = false)
