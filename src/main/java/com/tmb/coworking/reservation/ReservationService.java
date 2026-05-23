@@ -109,7 +109,7 @@ public class ReservationService {
         return mapToResponse(update);
     }
 
-    private Users getUserOnLine(Authentication authentication) {
+    public Users getUserOnLine(Authentication authentication) {
         return  userRepository.findByUsername(authentication.getName());
     }
     private String generateReference() {

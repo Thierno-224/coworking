@@ -1,5 +1,6 @@
 package com.tmb.coworking.user;
 import com.tmb.coworking.reservation.ReservationEntity;
+import com.tmb.coworking.review.ReviewEntity;
 import com.tmb.coworking.room.RoomEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -43,5 +44,8 @@ public class Users {
 
     @OneToMany(mappedBy = "user")
     private List<ReservationEntity> reservationEntityList;
+
+    @OneToMany(mappedBy = "user")
+    private List<ReviewEntity> review;
 
 }

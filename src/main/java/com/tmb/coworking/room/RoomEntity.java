@@ -1,6 +1,7 @@
 package com.tmb.coworking.room;
 
 import com.tmb.coworking.reservation.ReservationEntity;
+import com.tmb.coworking.review.ReviewEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -38,4 +39,7 @@ public class RoomEntity {
 
     @OneToMany(mappedBy = "room")
     private List<ReservationEntity> reservationEntityList;
+
+    @OneToMany(mappedBy = "room")
+    private List<ReviewEntity> review;
 }

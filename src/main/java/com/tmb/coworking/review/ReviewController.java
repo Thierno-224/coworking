@@ -1,0 +1,25 @@
+package com.tmb.coworking.review;
+
+import com.tmb.coworking.review.dto.ReviewResponseDTO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/review")
+public class ReviewController {
+    private final ReviewService reviewService;
+
+    @PostMapping("/{roomId}")
+    public ResponseEntity<ReviewResponseDTO> leaveAReview(
+            Authentication authentication,
+            @RequestBody ReviewEntity review,
+            @PathVariable Long roomId
+    ) {
+        return new ResponseEntity<>(reviewService.leaveAReview(authentication, review, roomId),
+                HttpStatus.CREATED);
+    }
+}
