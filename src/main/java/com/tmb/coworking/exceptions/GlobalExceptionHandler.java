@@ -1,58 +1,47 @@
 package com.tmb.coworking.exceptions;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidationErrors(
-            MethodArgumentNotValidException ex
-    ) {
-        Map<String, Object> errors = new HashMap<>();
-
+    public ResponseEntity<Map<String, String>> invalidForm(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error ->
-
-                errors.put(error.getField(), error.getDefaultMessage())
-        );
-        errors.put("time", LocalDateTime.now());
-        errors.put("status", 400);
-
-        return new ResponseEntity<>(errors, HttpStatus.BAD_REQUEST);
+                errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        errors.put("message", "Vérifiez les informations saisies.");
+        return ResponseEntity.badRequest().body(errors);
     }
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGlobal(Exception e) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("message", e.getMessage());
-        error.put("status", 500);
-        error.put("time", LocalDateTime.now());
 
-        return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
     @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleNotFound(NotFoundException e) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("message", e.getMessage());
-        error.put("status", HttpStatus.NOT_FOUND.value());
-        error.put("time", LocalDateTime.now());
-
-        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> notFound(NotFoundException ex) {
+        return error(404, ex.getMessage());
     }
-    @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity<Map<String, Object>> handleBadRequest(BadRequestException e) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("message", e.getMessage());
-        error.put("status", HttpStatus.BAD_REQUEST.value());
-        error.put("time", LocalDateTime.now());
 
-        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<?> badRequest(BadRequestException ex) {
+        return error(400, ex.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<?> conflict() {
+        return error(409, "Cette donnée existe déjà ou est encore utilisée.");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<?> tooLarge() {
+        return error(413, "L’image ne doit pas dépasser 5 Mo.");
+    }
+
+    private ResponseEntity<?> error(int status, String message) {
+        return ResponseEntity.status(status).body(Map.of("message", message, "status", status, "time", java.time.Instant.now()));
     }
 }

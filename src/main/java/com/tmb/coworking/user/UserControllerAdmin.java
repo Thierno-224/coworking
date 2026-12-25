@@ -1,6 +1,8 @@
 package com.tmb.coworking.user;
 
 import com.tmb.coworking.user.dto.UserResponseDTO;
+import jakarta.validation.Valid;
+import com.tmb.coworking.user.dto.UserUpdate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +22,7 @@ public class UserControllerAdmin {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @RequestBody Users newUser) {
+    public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @Valid @RequestBody UserUpdate newUser) {
         return new ResponseEntity<>(userService.updateUser(id, newUser), HttpStatus.OK);
     }
     @DeleteMapping("/{id}")

@@ -14,7 +14,12 @@ import com.tmb.coworking.user.UserRepository;
 import com.tmb.coworking.user.Users;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import com.tmb.coworking.reservation.BookingSchedule;
+import org.junit.jupiter.api.BeforeEach;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.Authentication;
@@ -45,8 +50,14 @@ class ReservationServiceTest {
     @Mock
     private Authentication authentication;
 
-    @InjectMocks
     private ReservationService reservationService;
+
+    @BeforeEach
+    void init() {
+        var clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneId.of("Europe/Paris"));
+        reservationService = new ReservationService(reservationRepository, roomRepository, userRepository,
+                new BookingSchedule(clock));
+    }
 
     private final LocalDateTime start = LocalDateTime.of(2026, 6, 1, 11, 0);
     private final LocalDateTime end = LocalDateTime.of(2026, 6, 1, 13, 0);
@@ -84,11 +95,11 @@ class ReservationServiceTest {
     }
 
     private void mockRoomFound(RoomEntity room) {
-        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(roomRepository.findLockedById(ROOM_ID)).thenReturn(Optional.of(room));
     }
 
     private void mockRoomNotFound() {
-        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
+        when(roomRepository.findLockedById(ROOM_ID)).thenReturn(Optional.empty());
     }
 
     private void mockConnectedUserFound(Users user) {
@@ -102,15 +113,12 @@ class ReservationServiceTest {
     }
 
     private void mockNoReservationConflict(RoomEntity room) {
-        when(reservationRepository.existsByRoomAndStartTimeBeforeAndEndTimeAfter(
-                room, end, start
-        )).thenReturn(false);
+        when(reservationRepository.overlapping(room.getId(), start, end)).thenReturn(List.of());
     }
 
     private void mockReservationConflict(RoomEntity room) {
-        when(reservationRepository.existsByRoomAndStartTimeBeforeAndEndTimeAfter(
-                room, end, start
-        )).thenReturn(true);
+        when(reservationRepository.overlapping(room.getId(), start, end))
+                .thenReturn(List.of(savedReservation(room, connectedUser())));
     }
 
     private ReservationEntity savedReservation(RoomEntity room, Users user) {
@@ -128,6 +136,7 @@ class ReservationServiceTest {
 
     @Test
     void shouldRejectWhenRoomNotFound() {
+        mockConnectedUserFound(connectedUser());
         mockRoomNotFound();
 
         assertThrows(
@@ -138,7 +147,6 @@ class ReservationServiceTest {
 
     @Test
     void shouldRejectWhenConnectedUserNotFound() {
-        mockRoomFound(availableRoom());
         mockConnectedUserNotFound();
 
         assertThrows(

@@ -10,7 +10,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -33,9 +35,7 @@ public class RoomService {
         room.setAvailable(createRoomRequest.available());
         room.setImage(imagePath);
 
-        RoomEntity savedRoom = roomRepository.save(room);
-
-        return mapRoomToResponse(savedRoom);
+        return saveRoom(room, null);
     }
 
     public List<RoomResponseDTO> getAllRoom() {
@@ -61,19 +61,32 @@ public class RoomService {
         updated.setPricePerMinutes(updateRoomRequest.pricePerMinutes());
         updated.setAvailable(updateRoomRequest.available());
 
+        String previousImage = updated.getImage();
         if (image != null && !image.isEmpty()) {
             String imagePath = imageStorageService.saveImage(image);
             updated.setImage(imagePath);
         }
 
-        RoomEntity saveRoom = roomRepository.save(updated);
+        return saveRoom(updated, previousImage);
+    }
 
-        return mapRoomToResponse(saveRoom);
+    private RoomResponseDTO saveRoom(RoomEntity room, String previousImage) {
+        boolean changed = !Objects.equals(room.getImage(), previousImage);
+        RoomEntity saved;
+        try {
+            saved = roomRepository.save(room);
+        } catch (RuntimeException ex) {
+            if (changed) imageStorageService.deleteImage(room.getImage());
+            throw ex;
+        }
+        if (changed && previousImage != null) imageStorageService.deleteImage(previousImage);
+        return mapRoomToResponse(saved);
     }
 
     public void deleteRoomById(Long id) {
         RoomEntity delete = findRoomEntityById(id);
         roomRepository.delete(delete);
+        imageStorageService.deleteImage(delete.getImage());
     }
 
     public List<RoomResponseDTO> searchRoom(Double minPrice, Double maxPrice) {
@@ -105,7 +118,7 @@ public class RoomService {
                 room.getId(),
                 room.getName(),
                 room.getDescription(),
-                room.getPricePerMinutes() * 60,
+                BigDecimal.valueOf(room.getPricePerMinutes()).multiply(BigDecimal.valueOf(60)).doubleValue(),
                 room.isAvailable(),
                 room.getImage()
         );

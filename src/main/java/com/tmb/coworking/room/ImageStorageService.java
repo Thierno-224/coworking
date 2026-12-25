@@ -1,73 +1,97 @@
 package com.tmb.coworking.room;
 
+import com.tmb.coworking.exceptions.BadRequestException;
+import com.tmb.coworking.exceptions.NotFoundException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
+@Slf4j
 public class ImageStorageService {
+    private static final String PREFIX = "/uploads/rooms/";
+    private static final Set<String> FORMATS = Set.of("jpeg", "png", "webp");
+    private static final Pattern FILE = Pattern.compile("[a-f0-9-]{36}\\.(?:jpg|jpeg|png|webp)", Pattern.CASE_INSENSITIVE);
+    private final Path directory;
 
-    private final Path uploadPath = Paths.get("uploads/rooms");
-
-    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-    );
+    public ImageStorageService(@Value("${app.room-images}") Path directory) {
+        this.directory = directory;
+    }
 
     public String saveImage(MultipartFile image) {
-
-        if (image == null || image.isEmpty()) {
-            throw new IllegalArgumentException("L'image est obligatoire");
-        }
-
-        if (!ALLOWED_CONTENT_TYPES.contains(image.getContentType())) {
-            throw new IllegalArgumentException(
-                    "Format d'image non autorisé. Formats acceptés : JPG, PNG, WEBP"
-            );
-        }
-
+        if (image == null || image.isEmpty()) throw new BadRequestException("Une image est obligatoire.");
+        BufferedImage pixels = decode(image);
+        String format = pixels.getColorModel().hasAlpha() ? "png" : "jpg";
+        String name = UUID.randomUUID() + "." + format;
         try {
-            Files.createDirectories(uploadPath);
-
-            String originalFilename = image.getOriginalFilename();
-
-            String extension = getExtension(originalFilename);
-
-            String fileName =
-                    UUID.randomUUID() + extension;
-
-            Path destination = uploadPath.resolve(fileName).normalize();
-
-            Files.copy(
-                    image.getInputStream(),
-                    destination,
-                    StandardCopyOption.REPLACE_EXISTING
-            );
-
-            return "/uploads/rooms/" + fileName;
-
-        } catch (IOException e) {
-            throw new RuntimeException(
-                    "Erreur lors de l'enregistrement de l'image",
-                    e
-            );
+            Files.createDirectories(directory);
+            // Réencoder seulement les pixels pour ne conserver ni nom ni métadonnées du fichier reçu.
+            try (var output = Files.newOutputStream(directory.resolve(name))) {
+                if (!ImageIO.write(pixels, format, output)) throw new IOException("Format non pris en charge.");
+            }
+            return PREFIX + name;
+        } catch (IOException ex) {
+            deleteImage(PREFIX + name);
+            throw new UncheckedIOException(ex);
         }
     }
 
-    private String getExtension(String fileName) {
-
-        if (fileName == null || !fileName.contains(".")) {
-            return "";
+    private BufferedImage decode(MultipartFile image) {
+        try (var input = image.getInputStream(); ImageInputStream stream = ImageIO.createImageInputStream(input)) {
+            var readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) throw invalidImage();
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(stream);
+                if (!FORMATS.contains(reader.getFormatName().toLowerCase(Locale.ROOT))) throw invalidImage();
+                if ((long) reader.getWidth(0) * reader.getHeight(0) > 12_000_000) {
+                    throw new BadRequestException("L’image dépasse 12 mégapixels.");
+                }
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | IllegalArgumentException ex) {
+            throw invalidImage();
         }
+    }
 
-        return fileName.substring(fileName.lastIndexOf("."));
+    private BadRequestException invalidImage() {
+        return new BadRequestException("Choisissez une image PNG, JPEG ou WebP valide.");
+    }
+
+    public Resource read(String name) {
+        if (!FILE.matcher(name).matches() || !Files.isRegularFile(directory.resolve(name), LinkOption.NOFOLLOW_LINKS)) {
+            throw new NotFoundException("Image introuvable.");
+        }
+        return new FileSystemResource(directory.resolve(name));
+    }
+
+    public void deleteImage(String url) {
+        if (url == null || !url.startsWith(PREFIX)) return;
+        String name = url.substring(PREFIX.length());
+        if (!FILE.matcher(name).matches()) return;
+        try {
+            Files.deleteIfExists(directory.resolve(name));
+        } catch (IOException ex) {
+            log.warn("Impossible de supprimer la photo {}", name, ex);
+        }
     }
 }

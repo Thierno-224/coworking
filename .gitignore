@@ -35,3 +35,10 @@ build/
 
 # Photos importées dans l’application
 /uploads/rooms/
+
+# Configuration locale
+.env
+.env.*
+!.env.example
+/application-local.properties
+/src/main/resources/application-local.properties

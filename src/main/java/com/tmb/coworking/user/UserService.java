@@ -2,6 +2,7 @@ package com.tmb.coworking.user;
 
 import com.tmb.coworking.exceptions.NotFoundException;
 import com.tmb.coworking.user.dto.UserResponseDTO;
+import com.tmb.coworking.user.dto.UserUpdate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,11 +19,11 @@ public class UserService {
         return mapUserToResponse(user);
     }
 
-    public UserResponseDTO updateUser(Long id, Users newUser) {
+    public UserResponseDTO updateUser(Long id, UserUpdate newUser) {
         Users user = findUserById(id);
-        user.setUsername(newUser.getUsername());
-        user.setFirstName(newUser.getFirstName());
-        user.setLastName(newUser.getLastName());
+        user.setUsername(newUser.username());
+        user.setFirstName(newUser.firstName().trim());
+        user.setLastName(newUser.lastName().trim());
 
         Users saveUser = userRepository.save(user);
 
@@ -41,7 +42,7 @@ public class UserService {
         return getUserById(user.getId());
     }
 
-    public UserResponseDTO updateMyProfile(String name, Users newUser) {
+    public UserResponseDTO updateMyProfile(String name, UserUpdate newUser) {
         Users user = userRepository.findByUsername(name);
         return updateUser(user.getId(), newUser);
     }
