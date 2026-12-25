@@ -2,6 +2,7 @@ package com.tmb.coworking.reservation;
 
 import com.tmb.coworking.exceptions.BadRequestException;
 import com.tmb.coworking.exceptions.NotFoundException;
+import com.tmb.coworking.reservation.dto.AvailableSlotDTO;
 import com.tmb.coworking.reservation.dto.ReservationRequestDTO;
 import com.tmb.coworking.reservation.dto.ReservationResponseDTO;
 import com.tmb.coworking.room.RoomEntity;
@@ -12,8 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.*;
+import java.util.ArrayList;
 import java.util.List;
 
 import java.util.UUID;
@@ -33,9 +34,9 @@ public class ReservationService {
 
         Users user = getUserOnLine(authentication);
 
-        chekReservationStart(reservationRequestDTO.startTime(),reservationRequestDTO.endTime());
+        checkReservationTime(reservationRequestDTO.startTime(),reservationRequestDTO.endTime());
 
-        long totalDuration = getTotalDurationInMinutes(reservationRequestDTO.startTime(), reservationRequestDTO.endTime());
+        long totalDuration = getTotalDurationInMinutes(reservationRequestDTO.startTime(),reservationRequestDTO.endTime());
 
         validateDuration(totalDuration);
 
@@ -80,7 +81,7 @@ public class ReservationService {
 
     public ReservationResponseDTO updateReservationByRef(String ref, ReservationRequestDTO newRes) {
         ReservationEntity reservation = getReservationByRef(ref);
-        chekReservationStart(newRes.startTime(), newRes.endTime());
+        checkReservationTime(newRes.startTime(), newRes.endTime());
         long totalDuration = getTotalDurationInMinutes(newRes.startTime(), newRes.endTime());
         validateDuration(totalDuration);
         checkReservationConflict(reservation.getRoom(), newRes.startTime(),newRes.endTime());
@@ -98,7 +99,7 @@ public class ReservationService {
                 .orElseThrow(() ->
                         new NotFoundException("Vous n'avez pas de reservation avec la reference: "+reference));
 
-        chekReservationStart(newRes.startTime(), newRes.endTime());
+        checkReservationTime(newRes.startTime(), newRes.endTime());
         long totalDuration = getTotalDurationInMinutes(newRes.startTime(), newRes.endTime());
         validateDuration(totalDuration);
         checkReservationConflict(reservation.getRoom(), newRes.startTime(),newRes.endTime());
@@ -110,7 +111,10 @@ public class ReservationService {
     }
 
     public Users getUserOnLine(Authentication authentication) {
-        return  userRepository.findByUsername(authentication.getName());
+        Users user = userRepository.findByUsername(authentication.getName());
+        if (user == null)
+            throw new NotFoundException("Utilisateur introuvable");
+        return user;
     }
     private String generateReference() {
         return "RES-" + UUID.randomUUID()
@@ -127,7 +131,8 @@ public class ReservationService {
                 res.getStatus(),
                 res.getTotalPrice(),
                 res.getRoom().getName(),
-                res.getUser().getFirstName() + " " + res.getUser().getLastName().toUpperCase()
+                res.getUser().getFirstName() + " " + res.getUser().getLastName().toUpperCase(),
+                res.getRoom().getImage()
         );
     }
     private RoomEntity getRoomOrThrow(Long id) {
@@ -189,8 +194,93 @@ public class ReservationService {
         return room.getPricePerMinutes() * duration;
     }
 
-    private void chekReservationStart(LocalDateTime startTime, LocalDateTime endTime) {
+    private void checkReservationTime(LocalDateTime startTime, LocalDateTime endTime) {
+        LocalTime closingTime = LocalTime.of(20, 0);
+        LocalTime openingTime = LocalTime.of(8, 0);
+        if (endTime.toLocalTime().isAfter(closingTime))
+            throw new BadRequestException("Vous ne pouvez pas reserver apres 20h 00");
+        if (startTime.toLocalTime().isBefore(openingTime))
+            throw new BadRequestException("Vous ne pouvez pas reserver avant 08h");
         if (!startTime.isBefore(endTime))
             throw new BadRequestException("La date de debut doit etre avant la date de fin");
+        if (!startTime.toLocalDate().equals(endTime.toLocalDate()))
+            throw new BadRequestException("La réservation doit commencer et se terminer le même jour");
+        if (startTime.toLocalDate().getDayOfWeek() == DayOfWeek.SATURDAY ||
+                startTime.toLocalDate().getDayOfWeek() == DayOfWeek.SUNDAY)
+            throw new BadRequestException("Vous ne pouvez pas reserver les Week-end");
+        if (isHoliday(MonthDay.of(startTime.getMonthValue(), startTime.getDayOfMonth())))
+            throw new BadRequestException("Vous ne pouvez pas reserver pendant les jours feriés");
+    }
+
+    private boolean isHoliday(MonthDay monthDay) {
+        List<MonthDay> dates = new ArrayList<>();
+
+        dates.add(MonthDay.of(1, 1));
+        dates.add(MonthDay.of(5, 1));
+        dates.add(MonthDay.of(5, 8));
+        dates.add(MonthDay.of(7, 14));
+        dates.add(MonthDay.of(8, 15));
+        dates.add(MonthDay.of(11, 1));
+        dates.add(MonthDay.of(11, 11));
+        dates.add(MonthDay.of(12, 25));
+
+        return dates.contains(monthDay);
+    }
+
+
+    public List<ReservationResponseDTO> findReservationByRoomAndDate(Long roomId, LocalDate date) {
+        RoomEntity room = getRoomOrThrow(roomId);
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
+
+        List<ReservationEntity> res = reservationRepository.findByStartTimeBetweenAndRoomOrderByStartTimeAsc(
+                startOfDay,
+                endOfDay,
+                room);
+        if (res.isEmpty())
+            throw new NotFoundException("Aucune reservation trouvée pour cette salle à la date du "+ date);
+        return res.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<ReservationResponseDTO> findReservationByDate(LocalDate date) {
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
+
+        List<ReservationEntity> res = reservationRepository.findByStartTimeBetweenOrderByStartTimeAsc(
+                startOfDay,
+                endOfDay
+        );
+        if (res.isEmpty())
+            throw new NotFoundException("Aucune reservation trouvée à la date du "+ date);
+        return res.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<AvailableSlotDTO> getAvailableSlots(Long roomId, LocalDate date){
+        RoomEntity room = getRoomOrThrow(roomId);
+        LocalDateTime startTime = date.atStartOfDay();
+        LocalDateTime endTime = date.plusDays(1).atStartOfDay();
+
+        List<ReservationEntity> reservationOfDay = reservationRepository
+                .findByStartTimeBetweenAndRoomOrderByStartTimeAsc(startTime, endTime, room);
+
+        LocalDateTime cursor = date.atTime(8, 0);
+        LocalDateTime closingTime = date.atTime(20, 0);
+
+        List<AvailableSlotDTO> slots = new ArrayList<>();
+
+        for (ReservationEntity res :  reservationOfDay) {
+            if (cursor.isBefore(res.getStartTime()) && getTotalDurationInMinutes(cursor, res.getStartTime() ) >= 60) {
+                slots.add(new AvailableSlotDTO(cursor, res.getStartTime()));
+            }
+            cursor = res.getEndTime();
+        }
+        if (cursor.isBefore(closingTime) && getTotalDurationInMinutes(cursor, closingTime ) >= 60) {
+            slots.add(new AvailableSlotDTO(cursor, closingTime));
+        }
+        return slots;
     }
 }

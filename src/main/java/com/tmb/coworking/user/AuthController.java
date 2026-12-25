@@ -63,6 +63,5 @@ public class AuthController {
             log.error("Auth error: {} - {}", e.getClass().getSimpleName(), e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
         }
-
     }
 }

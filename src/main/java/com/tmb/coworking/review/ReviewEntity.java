@@ -1,6 +1,5 @@
 package com.tmb.coworking.review;
 
-import com.tmb.coworking.reservation.ReservationEntity;
 import com.tmb.coworking.room.RoomEntity;
 import com.tmb.coworking.user.Users;
 import jakarta.persistence.*;
@@ -36,5 +35,4 @@ public class ReviewEntity {
     @ManyToOne
     @JoinColumn(name = "room_id", nullable = false)
     private RoomEntity room;
-
 }

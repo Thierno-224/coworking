@@ -21,6 +21,12 @@ public class Users {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Le Prenom est obligatoire")
+    private String firstName;
+
+    @NotBlank(message = "Le Nom est obligatoire")
+    private String lastName;
+
     @NotBlank(message = "Veuillez entrez votre email")
     @Email(message = "Email invalide")
     @Column(nullable = false, unique = true)
@@ -31,12 +37,6 @@ public class Users {
     private String password;
 
     private String role;
-
-    @NotBlank(message = "Le nom est obligatoire")
-    private String firstName;
-
-    @NotBlank(message = "Le prenom est obligatoire")
-    private String lastName;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

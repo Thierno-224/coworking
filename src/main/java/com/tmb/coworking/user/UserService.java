@@ -18,13 +18,6 @@ public class UserService {
         return mapUserToResponse(user);
     }
 
-    public List<UserResponseDTO> getAllUser() {
-        return
-                userRepository.findAll().stream()
-                        .map(this::mapUserToResponse).toList();
-
-    }
-
     public UserResponseDTO updateUser(Long id, Users newUser) {
         Users user = findUserById(id);
         user.setUsername(newUser.getUsername());
@@ -60,16 +53,38 @@ public class UserService {
     private UserResponseDTO mapUserToResponse(Users user) {
         return new UserResponseDTO(
                 user.getId(),
-                user.getFirstName().toUpperCase() + " " + user.getLastName(),
-                user.getUsername()
+                user.getFirstName(),
+                user.getLastName().toUpperCase(),
+                user.getUsername(),
+                user.getRole()
         );
     }
 
-    public UserResponseDTO makeAdmin(Long id, Users userRole) {
+    public UserResponseDTO makeAdmin(Long id) {
         Users user = findUserById(id);
-        user.setRole(userRole.getRole());
+        user.setRole("ROLE_ADMIN");
 
         Users saveUser = userRepository.save(user);
         return mapUserToResponse(saveUser);
+    }
+
+    public List<UserResponseDTO> searchUsers(String search) {
+
+        List<Users> users;
+
+        if (search == null || search.isBlank()) {
+            users = userRepository.findAll();
+        } else {
+            users =
+                    userRepository
+                            .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(
+                                    search,
+                                    search,
+                                    search
+                            );
+        }
+        return users.stream()
+                .map(this::mapUserToResponse)
+                .toList();
     }
 }

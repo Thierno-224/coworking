@@ -15,13 +15,10 @@ public class UserControllerAdmin {
     private final UserService userService;
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> getAllUser(@PathVariable Long id) {
+    public ResponseEntity<UserResponseDTO> getUserById(@PathVariable Long id) {
         return new ResponseEntity<>(userService.getUserById(id), HttpStatus.OK);
     }
-    @GetMapping()
-    public ResponseEntity<List<UserResponseDTO>> getAllUser() {
-        return new ResponseEntity<>(userService.getAllUser(), HttpStatus.OK);
-    }
+
     @PutMapping("/{id}")
     public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @RequestBody Users newUser) {
         return new ResponseEntity<>(userService.updateUser(id, newUser), HttpStatus.OK);
@@ -33,7 +30,14 @@ public class UserControllerAdmin {
     }
 
     @PutMapping("/{id}/make-admin")
-    public ResponseEntity<UserResponseDTO> makeAdmin(@PathVariable Long id, @RequestBody Users user) {
-        return new ResponseEntity<>(userService.makeAdmin(id, user), HttpStatus.OK);
+    public ResponseEntity<UserResponseDTO> makeAdmin(@PathVariable Long id) {
+        return new ResponseEntity<>(userService.makeAdmin(id), HttpStatus.OK);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<UserResponseDTO>> getUsers(
+            @RequestParam(required = false) String search) {
+
+        return ResponseEntity.ok(userService.searchUsers(search));
     }
 }

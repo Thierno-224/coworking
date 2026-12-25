@@ -2,6 +2,8 @@ package com.tmb.coworking.user.dto;
 
 public record UserResponseDTO(
         Long id,
-        String fullName,
-        String username
+        String firstName,
+        String lastName,
+        String username,
+        String role
 ) {}

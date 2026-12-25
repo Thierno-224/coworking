@@ -12,5 +12,6 @@ public record ReservationResponseDTO(
         ReservationStatus status,
         double totalPrice,
         String roomName,
-        String username
+        String username,
+        String imageRoom
 ) {}
