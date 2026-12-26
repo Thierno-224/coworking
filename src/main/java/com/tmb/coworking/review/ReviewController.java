@@ -18,7 +18,7 @@ public class ReviewController {
     @PostMapping("/{roomId}")
     public ResponseEntity<ReviewResponseDTO> leaveAReview(
             Authentication authentication,
-            @RequestBody ReviewEntity review,
+            @jakarta.validation.Valid @RequestBody ReviewEntity review,
             @PathVariable Long roomId
     ) {
         return new ResponseEntity<>(reviewService.leaveAReview(authentication, review, roomId),

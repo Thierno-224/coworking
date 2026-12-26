@@ -1,67 +1,64 @@
 package com.tmb.coworking.user;
 
 import com.tmb.coworking.configuration.JwtUtils;
+import com.tmb.coworking.user.CustomUserDetailService.Account;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@Slf4j
 public class AuthController {
-    private final UserRepository userRepository;
+    private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final AuthenticationManager authenticationManager;
 
-    @PostMapping("/register")
+    public record Registration(@NotBlank @Size(max = 100) String firstName,
+                               @NotBlank @Size(max = 100) String lastName,
+                               @NotBlank @Email @Size(max = 254) String username,
+                               @NotBlank @Size(min = 8, max = 72) String password) {}
 
-    public ResponseEntity<?> register(@RequestBody @Valid Users users) {
-        if (userRepository.findByUsername(users.getUsername()) != null) {
-            return ResponseEntity.badRequest().body("Cet utilisateur existe");
+    public record Login(@NotBlank @Email String username, @NotBlank String password) {}
+
+    @PostMapping("/register")
+    public ResponseEntity<String> register(@RequestBody @Valid Registration request) {
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            return ResponseEntity.badRequest().body("Le mot de passe dépasse 72 octets.");
         }
-        users.setPassword(passwordEncoder.encode(users.getPassword()));
-        if (users.getRole() == null || users.getRole().isBlank()) {
-            users.setRole("ROLE_USER");
+        if (users.findByUsername(request.username()) != null) {
+            return ResponseEntity.badRequest().body("Cette adresse e-mail est déjà utilisée.");
         }
-        userRepository.save(users);
-        return ResponseEntity.ok("Votre compte a été crée");
+        Users user = new Users();
+        user.setFirstName(request.firstName().trim());
+        user.setLastName(request.lastName().trim());
+        user.setUsername(request.username());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole("ROLE_USER");
+        users.save(user);
+        return ResponseEntity.ok("Votre compte a été créé.");
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Users users) {
+    public ResponseEntity<?> login(@RequestBody @Valid Login request) {
         try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(users.getUsername(), users.getPassword())
-            );
-
-            if (authentication.isAuthenticated()) {
-                UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-                Map<String, Object> authData = new HashMap<>();
-                authData.put("token", jwtUtils.generateToken(userDetails));
-                authData.put("type", "Bearer");
-                return ResponseEntity.ok(authData);
-            }
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or Password");
-        } catch (AuthenticationException e) {
-            log.error("Auth error: {} - {}", e.getClass().getSimpleName(), e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
+            var auth = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
+            return ResponseEntity.ok(Map.of("token", jwtUtils.generateToken((Account) auth.getPrincipal()), "type", "Bearer"));
+        } catch (AuthenticationException ex) {
+            return ResponseEntity.status(401).body("Identifiants incorrects.");
         }
     }
 }

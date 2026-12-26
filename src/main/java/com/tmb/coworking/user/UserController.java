@@ -1,6 +1,8 @@
 package com.tmb.coworking.user;
 
 import com.tmb.coworking.user.dto.UserResponseDTO;
+import jakarta.validation.Valid;
+import com.tmb.coworking.user.dto.UserUpdate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -19,7 +21,7 @@ public class UserController {
 
     @PutMapping()
     public ResponseEntity<UserResponseDTO> updateMyProfile(Authentication authentication,
-                                                           @RequestBody Users user
+                                                           @Valid @RequestBody UserUpdate user
                                                            ) {
         return ResponseEntity.ok(userService.updateMyProfile(authentication.getName(), user));
     }

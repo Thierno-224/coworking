@@ -1,13 +1,14 @@
 package com.tmb.coworking.room;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 
-public interface RoomRepository extends
-        JpaRepository<RoomEntity, Long >,
-        JpaSpecificationExecutor<RoomEntity> {
+import java.util.Optional;
 
-    Page<RoomEntity> findByName(String name, Pageable pageable);
+public interface RoomRepository extends JpaRepository<RoomEntity, Long>, JpaSpecificationExecutor<RoomEntity> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<RoomEntity> findLockedById(Long id);
 }

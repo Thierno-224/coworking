@@ -71,13 +71,10 @@ public class ReservationRepositoryTest {
         reservationConflict.setUser(user);
         reservationConflict.setStatus(ReservationStatus.CONFIRMED);
 
-        boolean conflict = reservationRepository.existsByRoomAndStartTimeBeforeAndEndTimeAfter(
-                room,
-                reservationConflict.getEndTime(),
-                reservationConflict.getStartTime()
-        );
-
-        assertTrue(conflict);
-
+        var conflicts = reservationRepository.overlapping(
+                room.getId(), reservationConflict.getStartTime(), reservationConflict.getEndTime());
+        assertTrue(conflicts.contains(reservation));
+        assertTrue(reservationRepository.overlapping(room.getId(), reservation.getEndTime(),
+                reservation.getEndTime().plusHours(1)).isEmpty());
     }
 }

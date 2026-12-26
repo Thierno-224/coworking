@@ -21,6 +21,7 @@ import java.util.List;
 public class ReviewService {
 
     private final ReservationService reservationService;
+    private final java.time.Clock clock;
     private final ReviewRepository reviewRepository;
     private final RoomRepository roomRepository;
     private final ReservationRepository reservationRepository;
@@ -36,7 +37,7 @@ public class ReviewService {
                 .orElseThrow(()-> new NotFoundException("Aucune salle trouvée"));
 
         boolean authReview = reservationRepository.existsByUserAndRoomAndStatusAndEndTimeBefore(
-                user, room, ReservationStatus.CONFIRMED, LocalDateTime.now()
+                user, room, ReservationStatus.CONFIRMED, LocalDateTime.now(clock)
         );
         if (!authReview)
             throw new BadRequestException("Vous devez avoir utilisé cette salle pour donner un avis");
@@ -58,8 +59,6 @@ public class ReviewService {
     public List<ReviewResponseDTO> getMyReviews(Authentication authentication) {
         Users user = reservationService.getUserOnLine(authentication);
         List<ReviewEntity> review = reviewRepository.findByUser(user);
-        if (review.isEmpty())
-            throw new NotFoundException("Aucun avis trouvé");
         return review.stream()
                 .map(this::mapReviewToResponse)
                 .toList();
